@@ -41,3 +41,13 @@ example
 # generated native folders
 /ios
 /android
+
+# Hisab backend / infra
+infra/.env
+backend/target/
+
+# Local backups of replaced code
+/.archive/
+
+# Bank / card statements: personal data, never commit
+*.pdf

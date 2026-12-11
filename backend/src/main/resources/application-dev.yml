@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    password: ${DB_PASSWORD:hisab_dev}
+
+hisab:
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:hisab-local}
+  cors:
+    allowed-origin-patterns: http://localhost:[*],http://127.0.0.1:[*]
+
+logging:
+  structured:
+    format:
+      console: ""

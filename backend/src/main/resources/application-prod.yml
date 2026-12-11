@@ -1,0 +1,17 @@
+# Production: every secret must come from the environment (AWS Secrets Manager → ECS task env).
+# No defaults on purpose, so a missing value stops startup instead of running half-configured.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+hisab:
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID}
+  processing:
+    url: ${PROCESSING_URL}
+    internal-token: ${PROCESSING_INTERNAL_TOKEN}
+
+server:
+  forward-headers-strategy: framework

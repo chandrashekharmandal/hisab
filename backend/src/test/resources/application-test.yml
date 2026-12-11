@@ -1,0 +1,8 @@
+hisab:
+  firebase:
+    project-id: hisab-test
+
+logging:
+  structured:
+    format:
+      console: ""

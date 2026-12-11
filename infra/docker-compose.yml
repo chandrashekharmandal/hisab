@@ -1,0 +1,54 @@
+name: hisab
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hisab
+      POSTGRES_USER: hisab
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hisab_dev}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hisab -d hisab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # `docker compose --profile app up -d --build` also runs the parser and the backend in containers.
+  # Plain `docker compose up -d` starts only Postgres (run the backend from your IDE / mvnw instead).
+  processing:
+    build: ../processing
+    profiles: [app]
+    restart: unless-stopped
+    environment:
+      PROCESSING_INTERNAL_TOKEN: ${PROCESSING_INTERNAL_TOKEN:-local-internal-token}
+    expose:
+      - "8090"
+
+  backend:
+    build: ../backend
+    profiles: [app]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      processing:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://postgres:5432/hisab
+      DB_USERNAME: hisab
+      DB_PASSWORD: ${DB_PASSWORD:-hisab_dev}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-hisab-local}
+      HISAB_DEV_AUTH_SECRET: ${HISAB_DEV_AUTH_SECRET:-}
+      PROCESSING_URL: http://processing:8090
+      PROCESSING_INTERNAL_TOKEN: ${PROCESSING_INTERNAL_TOKEN:-local-internal-token}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  postgres-data:

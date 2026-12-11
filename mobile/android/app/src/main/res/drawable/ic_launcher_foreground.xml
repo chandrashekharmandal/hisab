@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hisab logo: an open ledger book, rows on the left page and a rupee sign on the right,
+     drawn as rounded strokes on the 108dp adaptive-icon grid (inside the 66dp safe circle). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.1" android:scaleY="1.1">
+        <!-- Pages and spine -->
+        <path
+            android:pathData="M54,40 C46,35 36,35 30,38 L30,72 C36,69 46,69 54,74 C62,69 72,69 78,72 L78,38 C72,35 62,35 54,40 Z M54,40 L54,74"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <!-- Ledger rows -->
+        <path
+            android:pathData="M36,48 L48,47 M36,55 L48,54 M36,62 L45,61.4"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <!-- Rupee -->
+        <path
+            android:pathData="M60,45 L72,45 M60,49.5 L72,49.5 M60,45 L65,45 C68.5,45 70,47.2 70,49.5 C70,51.8 68.5,54 65,54 L61,54 M61.5,54 L70,62.5"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

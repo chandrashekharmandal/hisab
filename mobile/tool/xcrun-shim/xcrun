@@ -1,0 +1,8 @@
+#!/bin/sh
+# Workaround for x86_64 (Rosetta) Flutter on Apple Silicon when xcode-select
+# points at the Command Line Tools, whose libxcrun has no x86_64 slice.
+# Native-asset build hooks (package:objective_c) only inherit PATH, not
+# DEVELOPER_DIR, so this shim injects it. Usage:
+#   PATH="$PWD/tool/xcrun-shim:$PATH" flutter test
+export DEVELOPER_DIR="${HISAB_DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+exec /usr/bin/xcrun "$@"

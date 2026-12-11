@@ -1,56 +1,43 @@
-# Welcome to your Expo app 👋
+# Hisab
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal expense tracker for India, on Android and iOS. Bank, UPI and credit card transactions are captured
+automatically from SMS on Android, and by statement import or manual entry on both platforms. A Spring Boot +
+PostgreSQL backend is the single source of truth.
 
-## Get started
+**Status (2026-11-08): all phases built; device, Firebase and AWS steps pending.** Backend 122 tests, parser 94, app 92,
+all passing. See [docs/phase-checklist.md](docs/phase-checklist.md) for exactly what is verified and what is not.
 
-1. Install dependencies
+Run locally: [backend/README.md](backend/README.md) · [processing/README.md](processing/README.md) ·
+[mobile/README.md](mobile/README.md) · [docs/deployment.md](docs/deployment.md)
 
-   ```bash
-   npm install
-   ```
+## Stack
 
-2. Start the app
+| Part | Technology |
+|---|---|
+| Mobile | Flutter, Riverpod, GoRouter, Dio, Drift (SQLite), Firebase Auth, fl_chart |
+| Android SMS | Kotlin capture + Dart parsers, WorkManager-driven sync |
+| Backend | Java 21+, Spring Boot, Spring Security (Firebase JWT), Spring Data JPA, Flyway |
+| Database | PostgreSQL |
+| Statement parsing | Python FastAPI service (PDF / CSV / XLSX), called synchronously by the backend |
+| Infra | Docker Compose locally; AWS (RDS, private S3, Secrets Manager), GitHub Actions, Sentry |
 
-   ```bash
-   npx expo start
-   ```
+## Documentation
 
-In the output, you'll find options to open the app in a
+- [Architecture](docs/architecture.md): components, SMS pipeline, financial rules, dedupe, security
+- [Database design](docs/database-design.md): schema, constraints, migration plan
+- [API design](docs/api-design.md): `/api/v1` endpoints and conventions
+- [Implementation plan](docs/implementation-plan.md): phases 0–10, prerequisites, risks
+- [Phase checklist](docs/phase-checklist.md): acceptance criteria and progress
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Repository layout (target)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+backend/      Spring Boot modular monolith
+mobile/       Flutter app (+ Kotlin SMS module under android/)
+processing/   Python statement parser service
+infra/        docker-compose and env templates
+docs/
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The Expo/React Native prototype at the repo root is retired in Phase 3. Its SMS samples and default categories carry
+over. See [implementation plan](docs/implementation-plan.md#existing-expo-prototype).

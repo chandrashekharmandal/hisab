@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisab · System design and guide</title>
+<meta name="description" content="Hisab is an offline personal money tracker for Android: system design, architecture, data flows, setup steps and Play Store release guide.">
+<style>
+  :root {
+    --bg: #f6f7fb; --surface: #ffffff; --ink: #14151c; --muted: #5d6275; --line: #e4e6ef;
+    --brand: #4f46e5; --brand-2: #8b3fe8; --soft: #eef0ff; --ok: #0e8a4f; --warn: #b26a00; --bad: #c0362c;
+    --code: #f0f1f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0e14; --surface: #171923; --ink: #eceef6; --muted: #a0a5b8; --line: #262838;
+      --brand: #9c96ff; --brand-2: #c08bff; --soft: #1e2033; --ok: #4bd18b; --warn: #ffb74d; --bad: #ff8a80;
+      --code: #1f2230;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--brand); }
+  header.hero {
+    background: linear-gradient(135deg, #3525c9, #8b3fe8); color: #fff; padding: 48px 16px 40px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  .hero .wrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .hero h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); letter-spacing: -0.02em; }
+  .hero p { margin: 6px 0 0; opacity: .9; max-width: 60ch; }
+  .logo { width: 84px; height: 84px; border-radius: 22px; background: rgba(255,255,255,.16); flex: none; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .pill { background: rgba(255,255,255,.18); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  nav.toc {
+    position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+    overflow-x: auto; white-space: nowrap;
+  }
+  nav.toc .wrap { display: flex; gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  nav.toc a {
+    text-decoration: none; color: var(--muted); padding: 6px 10px; border-radius: 8px; font-size: 14px; font-weight: 600;
+  }
+  nav.toc a:hover { background: var(--soft); color: var(--brand); }
+  main { padding: 8px 0 64px; }
+  section { padding-top: 40px; }
+  h2 { font-size: 26px; letter-spacing: -0.01em; margin: 0 0 6px; }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 16px; max-width: 75ch; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card h4 { margin: 0 0 6px; font-size: 16px; }
+  .card p, .card ul { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card ul { padding-left: 18px; }
+  code, kbd {
+    background: var(--code); border-radius: 6px; padding: 1px 6px;
+    font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    background: var(--code); border: 1px solid var(--line); border-radius: 12px; padding: 14px; overflow-x: auto;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 10px 0;
+  }
+  pre code { background: none; padding: 0; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: 0; }
+  /* diagrams */
+  .layers { display: grid; gap: 10px; }
+  .layer { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 14px; }
+  .layer > b { display: block; font-size: 13px; color: var(--brand); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+  .boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .box { background: var(--soft); border-radius: 10px; padding: 6px 10px; font-size: 13.5px; }
+  .box small { display: block; color: var(--muted); font-size: 12px; }
+  .down { text-align: center; color: var(--muted); font-size: 18px; line-height: 1; }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+  .step {
+    flex: 1 1 150px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    font-size: 14px; position: relative;
+  }
+  .step b { display: block; color: var(--brand); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .step span { color: var(--muted); font-size: 13.5px; }
+  .arrow { align-self: center; color: var(--muted); flex: none; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  ol.steps > li {
+    counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px 14px 56px; position: relative;
+  }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--brand); color: var(--surface); display: grid; place-items: center; font-weight: 700; font-size: 14px;
+  }
+  ol.steps b { display: block; }
+  ol.steps p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+  .note { border-left: 4px solid var(--brand); background: var(--soft); border-radius: 0 12px 12px 0; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
+  .note.warn { border-color: var(--warn); }
+  .note.bad { border-color: var(--bad); }
+  .note b { display: block; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 7px; }
+  .tag.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .tag.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .tag.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+  footer { color: var(--muted); font-size: 13.5px; padding: 24px 0 48px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <svg class="logo" viewBox="0 0 108 108" role="img" aria-label="Hisab logo">
+      <g transform="translate(54 54) scale(1.28) translate(-54 -54)" fill="none" stroke="#fff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M38 32H70M38 44H70M38 32H52C61 32 65 37.5 65 44C65 50.5 61 56 52 56H40M41 56L64 76"/>
+      </g>
+    </svg>
+    <div>
+      <h1>Hisab</h1>
+      <p>An offline personal money tracker for Android. It reads your bank SMS and payment notifications on the phone, keeps every balance up to date, and never sends anything anywhere.</p>
+      <div class="pills">
+        <span class="pill">Flutter · Dart</span><span class="pill">SQLite on device</span>
+        <span class="pill">No server · no login</span><span class="pill">No internet permission</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <div class="wrap">
+    <a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#data">Data model</a>
+    <a href="#flows">Flows</a><a href="#screens">Screens</a><a href="#security">Security</a>
+    <a href="#build">Build</a><a href="#after-install">After installing</a>
+    <a href="#pages">GitHub Pages</a><a href="#play">Play Store</a><a href="#limits">Limits</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ------------------------------------------------------------ overview -->
+<section id="overview">
+  <h2>Overview</h2>
+  <p class="lead">Hisab ("account" in Hindi) answers three questions on one screen and keeps the answers current without manual entry.</p>
+  <div class="grid">
+    <div class="card"><h4>1 · Stocks &amp; mutual funds</h4><p>Sum of every fund and stock, at current value when you set one, otherwise the invested amount.</p></div>
+    <div class="card"><h4>2 · Cash in banks</h4><p>Sum of all bank balances, updated automatically from bank SMS.</p></div>
+    <div class="card"><h4>3 · Total</h4><p>1 + 2. Credit-card dues, loans and split balances are shown separately and are not subtracted.</p></div>
+  </div>
+
+  <h3>What it does</h3>
+  <div class="grid">
+    <div class="card"><h4>Auto-tracking</h4><p>Bank SMS, payment-app notifications (Google Pay, PhonePe, CRED, bank apps), shopping-app order notifications and WhatsApp business chats become entries. One payment is counted once, however many messages announce it.</p></div>
+    <div class="card"><h4>App Spends</h4><p>Spending per app (Swiggy, Zepto, Amazon, Uber, IRCTC and more) in six groups, by month or range, with a six-month trend. It learns merchants you tag.</p></div>
+    <div class="card"><h4>Wealth</h4><p>Banks, mutual funds and stocks. Monthly SIPs are added to "invested" automatically on their date.</p></div>
+    <div class="card"><h4>Split</h4><p>Friends and groups, five ways to split a bill, simplified settle-up, reminders, and money lent or borrowed with a return date.</p></div>
+    <div class="card"><h4>Loans</h4><p>Outstanding, EMI, interest left, payoff date and yearly schedule per loan, plus an EMI calculator.</p></div>
+    <div class="card"><h4>Vault</h4><p>Every account and card in one place. Account numbers, card numbers, expiry and CVV appear only after fingerprint or screen-lock verification.</p></div>
+  </div>
+</section>
+
+<!-- -------------------------------------------------------- architecture -->
+<section id="architecture">
+  <h2>Architecture</h2>
+  <p class="lead">One Flutter app, four layers. Nothing in the app talks to a network: the release build does not request the INTERNET permission.</p>
+
+  <div class="layers">
+    <div class="layer"><b>Android (Kotlin) · runs even when the app is closed</b>
+      <div class="boxes">
+        <div class="box">SmsReceiver<small>bank SMS as they arrive</small></div>
+        <div class="box">PaymentNotificationListener<small>payment, shopping and WhatsApp notifications</small></div>
+        <div class="box">SmsFilter<small>bank sender list, amount + payment word, no OTPs</small></div>
+        <div class="box">SmsQueue<small>small private SQLite queue</small></div>
+        <div class="box">SmsChannelHandler<small>MethodChannel <code>hisab/sms</code></small></div>
+      </div>
+    </div>
+    <div class="down">↓ drained when the app opens or resumes</div>
+    <div class="layer"><b>Parsing · lib/sms</b>
+      <div class="boxes">
+        <div class="box">SmsParserRegistry<small>HDFC, SBI, ICICI, Axis, Kotak + generic</small></div>
+        <div class="box">notification_parser<small>UPI apps, app orders, WhatsApp chats</small></div>
+        <div class="box">SmsSync<small>routes each message, picks its source</small></div>
+      </div>
+    </div>
+    <div class="down">↓ ParsedSms (amount, direction, last digits, merchant, reference, date)</div>
+    <div class="layer"><b>Domain · lib/data</b>
+      <div class="boxes">
+        <div class="box">Ledger<small>every balance change, duplicate rules, SIP, loans</small></div>
+        <div class="box">apps.dart<small>app catalog and classifier</small></div>
+        <div class="box">SplitRepo · split_math<small>shared bills and debts</small></div>
+        <div class="box">LoanMath<small>EMI and amortisation</small></div>
+        <div class="box">Backup · reset · seed<small>JSON export, restore, start over</small></div>
+        <div class="box">CardSecrets<small>Android Keystore</small></div>
+      </div>
+    </div>
+    <div class="down">↓ Drift streams through Riverpod providers</div>
+    <div class="layer"><b>UI · lib/ui</b>
+      <div class="boxes">
+        <div class="box">Home</div><div class="box">Activity + App Spends</div><div class="box">Wealth</div>
+        <div class="box">Split</div><div class="box">Loans</div><div class="box">Vault</div>
+        <div class="box">Settings</div><div class="box">Lock screen</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Technology</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Concern</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>UI</td><td>Flutter (Material 3 via <code>material_ui</code>)</td><td>One codebase, smooth custom visuals</td></tr>
+    <tr><td>State</td><td>Riverpod 3</td><td>Screens rebuild from database streams; no manual refresh</td></tr>
+    <tr><td>Storage</td><td>Drift over SQLite (<code>hisab_local</code>)</td><td>Typed queries, transactions, schema migrations (currently version 7)</td></tr>
+    <tr><td>Secrets</td><td><code>flutter_secure_storage</code></td><td>Card number and CVV live in the Android Keystore, not in the database</td></tr>
+    <tr><td>Lock</td><td><code>local_auth</code></td><td>Fingerprint, face or screen lock, checked by the phone</td></tr>
+    <tr><td>Capture</td><td>Kotlin BroadcastReceiver + NotificationListenerService</td><td>Works while the Flutter engine is not running</td></tr>
+    <tr><td>Money</td><td>Whole paise in <code>int</code></td><td>No floating-point rounding in balances</td></tr>
+  </table></div>
+
+  <h3>Design rules</h3>
+  <div class="grid">
+    <div class="card"><h4>One writer</h4><p>Only <code>Ledger</code> changes balances. Each entry moves an amount from one holder to another inside a database transaction, so balances and history cannot disagree.</p></div>
+    <div class="card"><h4>Reversible</h4><p>Deleting or editing an entry first undoes its effect. Split bills and loan payments undo their linked account entry too.</p></div>
+    <div class="card"><h4>History is safe</h4><p>A message older than the balance you last set is stored as history and never moves that balance.</p></div>
+    <div class="card"><h4>Message text is not kept</h4><p>Only parsed fields and a hash of the SMS are stored. The raw queue is deleted as it is read.</p></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------- data model -->
+<section id="data">
+  <h2>Data model</h2>
+  <p class="lead">Thirteen tables in one SQLite file inside the app's private storage.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Table</th><th>Holds</th><th>Key fields</th></tr>
+    <tr><td><code>banks</code></td><td>Bank accounts</td><td>name, account number, balance, <code>balance_as_of</code></td></tr>
+    <tr><td><code>credit_cards</code></td><td>Cards (no number or CVV here)</td><td>name, issuer, network, last 4, limit, spent, expiry, <code>spent_as_of</code></td></tr>
+    <tr><td><code>funds</code></td><td>Mutual funds</td><td>invested, current value, SIP amount, SIP day, last SIP month</td></tr>
+    <tr><td><code>stocks</code></td><td>Stocks and ETFs</td><td>invested, current value, quantity</td></tr>
+    <tr><td><code>loans</code></td><td>Loans taken</td><td>principal, outstanding, rate, tenure, EMI, EMI day</td></tr>
+    <tr><td><code>entries</code></td><td>Every money movement</td><td>kind, amount, from → to, category, merchant, source, <code>applied</code>, <code>needs_review</code>, <code>ref</code>, <code>seen_via</code>, <code>app</code>, <code>interest</code></td></tr>
+    <tr><td><code>seen_sms</code></td><td>Hashes of processed messages</td><td>hash</td></tr>
+    <tr><td><code>prefs</code></td><td>Settings and one-time flags</td><td>key, value</td></tr>
+    <tr><td><code>people</code></td><td>You and your friends</td><td>name, phone, <code>is_me</code></td></tr>
+    <tr><td><code>split_groups</code>, <code>group_members</code></td><td>Groups and who is in them</td><td>name, kind, simplify</td></tr>
+    <tr><td><code>split_bills</code>, <code>split_shares</code></td><td>Shared expenses, settle-ups, lend/borrow</td><td>kind, amount, method, due date; per person paid and owed</td></tr>
+  </table></div>
+
+  <h3>How an entry moves money</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Entry</th><th>Effect</th></tr>
+    <tr><td>Spend from a bank</td><td>bank balance − amount</td></tr>
+    <tr><td>Spend on a card</td><td>card dues + amount</td></tr>
+    <tr><td>Add money</td><td>bank balance + amount (a refund to a card lowers its dues)</td></tr>
+    <tr><td>Card bill</td><td>bank − amount, card dues − amount</td></tr>
+    <tr><td>Transfer</td><td>bank A − amount, bank B + amount</td></tr>
+    <tr><td>Invest</td><td>fund or stock invested + amount; bank − amount when paid from a bank</td></tr>
+    <tr><td>Loan payment</td><td>loan outstanding − (amount − interest part); bank − amount when paid from a bank</td></tr>
+  </table></div>
+</section>
+
+<!-- --------------------------------------------------------------- flows -->
+<section id="flows">
+  <h2>Flows</h2>
+
+  <h3>1 · From a message to a balance</h3>
+  <div class="flow">
+    <div class="step"><b>Arrives</b><span>Bank SMS, or a notification from a payment app, shopping app or WhatsApp business chat</span></div><div class="arrow">→</div>
+    <div class="step"><b>Filtered</b><span>Known sender, has an amount and a payment word, not an OTP</span></div><div class="arrow">→</div>
+    <div class="step"><b>Queued</b><span>Private queue, even with the app closed</span></div><div class="arrow">→</div>
+    <div class="step"><b>Parsed</b><span>On app open: amount, direction, last digits, merchant, reference</span></div><div class="arrow">→</div>
+    <div class="step"><b>Matched</b><span>Account or card by last digits; app default for UPI apps</span></div><div class="arrow">→</div>
+    <div class="step"><b>Recorded</b><span>Applied, history, needs review, or dropped as a copy</span></div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:14px"><table>
+    <tr><th>Outcome</th><th>When</th><th>Balance</th></tr>
+    <tr><td><span class="tag ok">Applied</span></td><td>Account matched and the message is newer than the balance you set</td><td>Changes</td></tr>
+    <tr><td><span class="tag warn">History</span></td><td>Older than the balance you set, or an app order with no payment message yet</td><td>Unchanged</td></tr>
+    <tr><td><span class="tag warn">Needs review</span></td><td>No account matched. You pick one and choose "Update balance" or "Just record"</td><td>Your choice</td></tr>
+    <tr><td><span class="tag bad">Duplicate</span></td><td>Same payment already recorded (rules below)</td><td>Unchanged; fills in missing details</td></tr>
+    <tr><td>Ignored</td><td>OTP, offer, failed or declined, money request, future debit reminder</td><td>Unchanged</td></tr>
+  </table></div>
+
+  <h3>2 · One payment, counted once</h3>
+  <p class="lead">A new message is treated as a copy of an existing entry when any of these holds (<code>Ledger.findTwin</code>):</p>
+  <ol class="steps">
+    <li><b>Same SMS text</b><p>The hash covers the text only, so the live SMS, the inbox copy from "Import past SMS" and a pasted copy all match.</p></li>
+    <li><b>Same UPI or bank reference number</b><p>Even hours apart.</p></li>
+    <li><b>Same amount and direction from a different sender within 30 minutes</b><p>Senders are the bank code for SMS, the app for notifications, the chat for WhatsApp. Two messages from the same sender are two payments.</p></li>
+    <li><b>Same amount as something you entered yourself within 6 hours</b><p>Manual entries, split bills, loan payments and SIPs are confirmed by the SMS instead of doubled.</p></li>
+  </ol>
+  <div class="note">A copy only adds what was missing: the merchant, the app, the real account (replacing a guessed default), or the bank for an automatic SIP. Card bill payments arrive as two SMS (bank debit and card credit) and are merged into one entry. <b style="display:inline">Settings → Find duplicate payments</b> lists anything that still looks doubled.</div>
+
+  <h3>3 · App-spend engine</h3>
+  <div class="flow">
+    <div class="step"><b>1 · Your rules</b><span>Merchants you tagged before</span></div><div class="arrow">→</div>
+    <div class="step"><b>2 · Merchant name</b><span>Brand or company name, UPI id, card descriptor</span></div><div class="arrow">→</div>
+    <div class="step"><b>3 · Whole message</b><span>"RAZORPAY … Swiggy order" is Swiggy</span></div><div class="arrow">→</div>
+    <div class="step"><b>4 · Notifying app</b><span>The app that sent the notification</span></div>
+  </div>
+  <p class="lead" style="margin-top:12px">The result is stored on the entry (<code>entries.app</code>) and sets its category. An app's own order notification is recorded for App Spends without moving money; when the bank SMS arrives it becomes that payment. Tagging one payment teaches the merchant for all past and future payments.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Group</th><th>Apps</th></tr>
+    <tr><td>Shopping &amp; pay later</td><td>Snapmint, Amazon, Myntra, Flipkart, Meesho</td></tr>
+    <tr><td>Food delivery</td><td>Swiggy, Zomato, Ownly</td></tr>
+    <tr><td>Quick commerce</td><td>Zepto, Blinkit, Swiggy Instamart, Flipkart Minutes, Amazon Now, FirstClub</td></tr>
+    <tr><td>Rides</td><td>Uber, Rapido</td></tr>
+    <tr><td>Travel bookings</td><td>Goibibo, IRCTC</td></tr>
+    <tr><td>Movies &amp; events</td><td>District, PVR INOX, BookMyShow</td></tr>
+  </table></div>
+
+  <h3>4 · Monthly SIP</h3>
+  <div class="flow">
+    <div class="step"><b>App opens</b><span>On or after the fund's SIP day</span></div><div class="arrow">→</div>
+    <div class="step"><b>Not added this month?</b><span>Checked per fund</span></div><div class="arrow">→</div>
+    <div class="step"><b>Invested + SIP</b><span>One "Monthly SIP" entry</span></div><div class="arrow">→</div>
+    <div class="step"><b>Bank SMS for the debit</b><span>Attaches the bank to that entry, not a second one</span></div>
+  </div>
+
+  <h3>5 · Split</h3>
+  <p class="lead">A bill stores, per person, what they paid and what they owe. Balances are derived, never stored.</p>
+  <div class="grid">
+    <div class="card"><h4>Split methods</h4><p>Equally, exact amounts, percentages, shares, or equal with adjustments. Rounding always adds up to the total.</p></div>
+    <div class="card"><h4>Who owes whom</h4><p>On each bill, people who underpaid owe those who overpaid in proportion. A friend's balance sums all bills you share.</p></div>
+    <div class="card"><h4>Simplify debts</h4><p>Per group, the fewest payments that settle everyone: the largest debtor pays the largest creditor, repeated.</p></div>
+    <div class="card"><h4>Lend and borrow</h4><p>"I gave" and "I took" are two-person bills with an optional return date. They count in the same friend balance.</p></div>
+  </div>
+
+  <h3>6 · Loans</h3>
+  <p class="lead">EMI = P·r·(1+r)ⁿ / ((1+r)ⁿ − 1), where r is the monthly rate. Each payment splits into interest and principal; only the principal reduces what you owe. A prepayment has no interest part. The loan closes when the outstanding reaches zero.</p>
+
+  <h3>7 · Backup, restore and start over</h3>
+  <div class="grid">
+    <div class="card"><h4>Export</h4><p>One JSON file with everything. Card numbers and CVVs are included only if you tick the box and verify.</p></div>
+    <div class="card"><h4>Restore</h4><p>Replaces all data with a backup, keeping ids so history still points at the right accounts.</p></div>
+    <div class="card"><h4>Start over</h4><p>Reloads the starting data after saving a copy in app storage. "Undo start over" brings the copy back.</p></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- screens -->
+<section id="screens">
+  <h2>Screens</h2>
+  <p class="lead">Six sections, switched by the bottom bar or by swiping. Forms open on their own screen, so a swipe cannot interrupt a save.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Section</th><th>Shows</th><th>You can</th></tr>
+    <tr><td>Home</td><td>The three totals, allocation bar, this month's spending, card dues, loans, split balance, recent activity, review and duplicate banners</td><td>Hide amounts, open Settings, fix a category in one tap</td></tr>
+    <tr><td>Activity</td><td>Timeline by month with filters, and App Spends by month or range</td><td>Edit or delete entries, tag an app, add anything with the Add button</td></tr>
+    <tr><td>Wealth</td><td>Total wealth, banks, funds, stocks, monthly SIPs</td><td>Add or edit holdings, set the SIP date for all funds</td></tr>
+    <tr><td>Split</td><td>What you get back and owe, friends, groups, activity</td><td>Add expense, "I gave", "I took", settle up, copy a reminder</td></tr>
+    <tr><td>Loans</td><td>Total owed, each loan's progress, EMI calculator</td><td>Add a loan, pay an EMI, prepay</td></tr>
+    <tr><td>Vault</td><td>All bank accounts, cards and loan accounts</td><td>Show all details after verification, copy numbers, restore balances</td></tr>
+  </table></div>
+</section>
+
+<!-- ------------------------------------------------------------ security -->
+<section id="security">
+  <h2>Security and privacy</h2>
+  <div class="grid">
+    <div class="card"><h4>Offline by construction</h4><p>The release manifest has no INTERNET permission. The app cannot upload data even by mistake.</p></div>
+    <div class="card"><h4>Secrets in the Keystore</h4><p>Full card numbers and CVVs are stored through the Android Keystore. The database keeps only the last four digits.</p></div>
+    <div class="card"><h4>Verification to reveal</h4><p>App lock on open and after a minute away. Vault details need a fresh check and hide again after two minutes or when you leave.</p></div>
+    <div class="card"><h4>Narrow reading</h4><p>SMS: only bank senders. Notifications: only listed payment and shopping apps. WhatsApp: only chats named after a bank or a listed app; personal and group chats are dropped in memory.</p></div>
+    <div class="card"><h4>No raw text stored</h4><p>The queue is deleted as it is read. Entries keep parsed fields and a hash.</p></div>
+    <div class="card"><h4>Backups are yours</h4><p>Android cloud backup is off. Exports go where you save them; a backup with card details is plain text, so keep it private.</p></div>
+  </div>
+</section>
+
+<!-- --------------------------------------------------------------- build -->
+<section id="build">
+  <h2>Build and install</h2>
+  <p class="lead">You need Flutter 3.47 or later, a JDK (Android Studio's bundled one works) and an Android phone with USB debugging on.</p>
+<pre><code>cd mobile
+flutter pub get
+dart run build_runner build        # generates lib/data/database.g.dart
+flutter analyze
+flutter test                       # 101 tests
+
+flutter build apk --release        # build/app/outputs/flutter-apk/app-release.apk
+adb install -r build/app/outputs/flutter-apk/app-release.apk</code></pre>
+
+  <h3>Your starting data</h3>
+  <p class="lead">Optional. Put a file at <code>mobile/assets/seed/seed.json</code> (git-ignored) and it loads on first launch. Leave card numbers and CVVs out of it: files inside an installed app can be read by other apps. Without the file the app starts empty.</p>
+<pre><code>{
+  "format": "hisab-backup",
+  "banks":  [{ "name": "My Bank", "accountNumber": "000000000000", "balance": "1000.00" }],
+  "cards":  [{ "name": "My Card", "issuer": "My Bank", "last4": "0000",
+               "limit": "50000", "spent": "0", "expiry": "01/30" }],
+  "funds":  [{ "name": "Index Fund", "invested": "10000", "sip": "1000", "sipDay": 5 }],
+  "stocks": [{ "name": "Some Stock", "invested": "500" }]
+}</code></pre>
+
+  <h3>Project layout</h3>
+<pre><code>mobile/
+  lib/
+    main.dart, app.dart     start-up: seed, auto SIP, read queued messages
+    core/                   money (paise), dates, theme
+    data/                   database, ledger, apps, split, loans, backup, card secrets
+    sms/                    parsers, notification parser, sync, MethodChannel
+    ui/                     home, activity, wealth, split, loans, vault, settings, lock
+  android/app/src/main/kotlin/dev/hisab/hisab/sms/   capture (receiver, listener, filter, queue)
+  test/                     ledger, parsers, duplicates, apps, split, loans, smoke test
+docs/                       this page</code></pre>
+</section>
+
+<!-- ------------------------------------------------------- after install -->
+<section id="after-install">
+  <h2>After installing: first-time setup</h2>
+  <p class="lead">About ten minutes, once.</p>
+  <ol class="steps">
+    <li><b>Open Hisab and set a screen lock if asked</b><p>The app locks with your fingerprint or phone PIN. With no screen lock on the phone, there is nothing to verify against.</p></li>
+    <li><b>Check your accounts</b><p>Vault → confirm each bank and card. Add missing ones with "Add bank account" and "Add credit card". Save full account numbers so SMS can be matched by their last digits.</p></li>
+    <li><b>Set today's balances</b><p>Open each bank → "Set exact balance" and type what your bank app shows now. For cards, edit "Current spends". From this moment new messages keep them current.</p></li>
+    <li><b>Turn on auto-tracking</b><p>Home → "Track every payment automatically" → Set up. Allow SMS, then allow Notification access. If Android says "Restricted setting": phone Settings → Apps → Hisab → ⋮ → "Allow restricted settings", then try again.</p></li>
+    <li><b>Pick an account for each payment app</b><p>Same screen → "Payment apps → account". For example Google Pay → your main bank. Without it, UPI-only notifications wait in "Needs review".</p></li>
+    <li><b>Add card numbers and CVVs</b><p>Vault → under each card tap "Add card number &amp; CVV", or use "Paste card details" to paste a list. Then "Show all details" reveals and copies them.</p></li>
+    <li><b>Set SIP dates</b><p>Wealth → tap "Monthly SIPs" → pick the day. Each fund can have its own day in its edit screen.</p></li>
+    <li><b>Let it read past SMS</b><p>This happens once by itself after SMS is allowed: six months of history for Activity and App Spends, without changing balances. Run it again from Settings → "Import past SMS".</p></li>
+    <li><b>Teach it your apps</b><p>Activity → App Spends → "which app?" lists online payments it could not place. Tag one and that merchant is remembered.</p></li>
+    <li><b>Add friends, groups and loans if you use them</b><p>Split → add friend or group. Loans → add loan (the EMI is calculated for you).</p></li>
+    <li><b>Export a backup</b><p>Settings → Export backup. Your data exists only on this phone, so repeat this now and then and keep the file somewhere private.</p></li>
+  </ol>
+
+  <h3>Day to day</h3>
+  <div class="grid">
+    <div class="card"><h4>Open the app now and then</h4><p>Queued messages are processed when the app opens. Pull down on Home to check immediately.</p></div>
+    <div class="card"><h4>Clear the banners</h4><p>"Needs review" asks which account. "Possible duplicates" asks whether two entries are one payment.</p></div>
+    <div class="card"><h4>Cash and missed payments</h4><p>Add → Spend, or Add → Paste bank SMS for a message that was missed.</p></div>
+    <div class="card"><h4>If a balance drifts</h4><p>Open the bank → "Set exact balance". Earlier entries become history and cannot move it again.</p></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- pages -->
+<section id="pages">
+  <h2>Publish this page with GitHub Pages</h2>
+  <ol class="steps">
+    <li><b>Create an empty repository on GitHub</b><p>For example <code>hisab</code>. Make it private if you prefer; Pages on private repositories needs a paid plan, public works on the free plan.</p></li>
+    <li><b>Check what will be uploaded</b><p>Personal files are already git-ignored: <code>mobile/assets/seed/*.json</code>, <code>mobile/private/</code>, <code>android/key.properties</code> and keystores. Run <code>git status</code> and confirm none of them appear.</p></li>
+    <li><b>Commit and push</b>
+<pre><code>cd hisab
+git add .
+git status                 # read the list before committing
+git commit -m "Hisab: offline money tracker"
+git branch -M main
+git remote add origin https://github.com/&lt;you&gt;/hisab.git
+git push -u origin main</code></pre></li>
+    <li><b>Turn on Pages</b><p>Repository → Settings → Pages → Source "Deploy from a branch" → Branch <code>main</code>, folder <code>/docs</code> → Save.</p></li>
+    <li><b>Open the site</b><p>After a minute it is live at <code>https://&lt;you&gt;.github.io/hisab/</code>. The privacy policy is at <code>…/hisab/privacy.html</code>; Play Console needs that link.</p></li>
+  </ol>
+</section>
+
+<!-- ----------------------------------------------------------------- play -->
+<section id="play">
+  <h2>Publish on Google Play</h2>
+  <p class="lead">The build side is ready (signed app bundle). The rest happens in your Play Console account, and two policy reviews decide whether the app is accepted.</p>
+
+  <div class="note bad"><b>Before any public build: remove your personal data</b>
+  A build made on your machine bundles <code>assets/seed/seed.json</code> (your accounts and balances). Move that file out of the project before building for Play, and install the Play build fresh to confirm it starts empty.</div>
+
+  <h3>What Google will review</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Item</th><th>Status</th><th>What to do</th></tr>
+    <tr><td>SMS permissions (<code>READ_SMS</code>, <code>RECEIVE_SMS</code>)</td><td><span class="tag warn">Needs approval</span></td><td>These are restricted. Submit the Permissions Declaration Form and choose the exception for SMS-based money management (apps that track and budget from financial SMS). Record a short video showing the feature. Google can still refuse; then the Play build must ship without SMS reading.</td></tr>
+    <tr><td>Notification access</td><td><span class="tag warn">Needs disclosure</span></td><td>The app already explains what it reads before sending the user to Android settings. Describe it in the listing and in the Data safety form.</td></tr>
+    <tr><td>Privacy policy</td><td><span class="tag ok">Ready</span></td><td>Host <code>docs/privacy.html</code> on GitHub Pages and paste the link. Add your contact email to it first.</td></tr>
+    <tr><td>Data safety form</td><td><span class="tag ok">Simple</span></td><td>No data collected, no data shared: nothing leaves the device and there is no internet permission.</td></tr>
+    <tr><td>Financial features</td><td><span class="tag warn">Declare</span></td><td>In App content → Financial features, state that the app is a personal finance tracker and offers no loans or payments.</td></tr>
+    <tr><td>Stored card details and CVV</td><td><span class="tag warn">Your decision</span></td><td>Fine for your own phone. For a public app it is a liability, and card rules (PCI DSS) forbid businesses from storing CVVs. Consider removing CVV storage from the public build.</td></tr>
+    <tr><td>Target API level</td><td><span class="tag ok">OK</span></td><td>The build targets API 36.</td></tr>
+    <tr><td>Other people's brand names</td><td><span class="tag warn">Check</span></td><td>App Spends shows app names as text only. Do not use their logos in the listing or screenshots.</td></tr>
+  </table></div>
+
+  <h3>Steps</h3>
+  <ol class="steps">
+    <li><b>Create a Play Console developer account</b><p><a href="https://play.google.com/console">play.google.com/console</a>, one-time US$25, identity verification required. New personal accounts must run a closed test with at least 12 testers for 14 days before applying for production.</p></li>
+    <li><b>Create your upload key (once, keep it safe)</b>
+<pre><code>keytool -genkey -v -keystore ~/hisab-upload.jks -keyalg RSA -keysize 2048 \
+  -validity 10000 -alias upload</code></pre>
+      <p>Back up the file and its passwords. Losing them means asking Google to reset the key.</p></li>
+    <li><b>Tell the build about it</b><p>Create <code>mobile/android/key.properties</code> (git-ignored):</p>
+<pre><code>storeFile=/Users/&lt;you&gt;/hisab-upload.jks
+storePassword=&lt;password&gt;
+keyAlias=upload
+keyPassword=&lt;password&gt;</code></pre></li>
+    <li><b>Choose a permanent application id</b><p>It is <code>dev.hisab.hisab</code> now and cannot change after the first upload. If you own a domain, use its reverse (for example <code>in.yourname.hisab</code>) in <code>android/app/build.gradle.kts</code> and the Kotlin package.</p></li>
+    <li><b>Set the version</b><p>In <code>mobile/pubspec.yaml</code>: <code>version: 1.0.0+1</code>. Raise the number after <code>+</code> for every upload.</p></li>
+    <li><b>Build the app bundle without personal data</b>
+<pre><code>cd mobile
+mv assets/seed/seed.json ~/hisab-seed-backup.json     # keep it out of the build
+flutter build appbundle --release
+# → build/app/outputs/bundle/release/app-release.aab</code></pre></li>
+    <li><b>Create the app in Play Console</b><p>Create app → name "Hisab", language, App, Free. Accept the declarations.</p></li>
+    <li><b>Fill in App content</b><p>Privacy policy link, Data safety, Ads (none), Content rating questionnaire, Target audience (18+), Financial features, and the Permissions Declaration Form for SMS.</p></li>
+    <li><b>Prepare the store listing</b><p>Short description (80 characters), full description, app icon 512×512, feature graphic 1024×500, and at least two phone screenshots. Use sample data in screenshots, not your own balances.</p></li>
+    <li><b>Upload to Internal testing first</b><p>Testing → Internal testing → Create release → upload the <code>.aab</code> → add your own email as a tester → install from the Play link and run the first-time setup above.</p></li>
+    <li><b>Run the closed test</b><p>Testing → Closed testing → add 12 or more testers → keep it running 14 days.</p></li>
+    <li><b>Apply for production</b><p>Production → Create release → roll out. Reviews with restricted permissions can take a week or longer.</p></li>
+  </ol>
+
+  <div class="note"><b>If you only want it on your own phones</b>
+  You do not need Play. Keep installing the APK over USB, or share the APK file with family. Internal testing on Play (up to 100 testers, no 14-day rule, lighter review) is a middle path for easy updates.</div>
+</section>
+
+<!-- --------------------------------------------------------------- limits -->
+<section id="limits">
+  <h2>Known limits</h2>
+  <div class="grid">
+    <div class="card"><h4>Android only</h4><p>iOS does not let apps read SMS or other apps' notifications. On iOS the app would work with manual entry and pasted SMS only; no iOS build has been made.</p></div>
+    <div class="card"><h4>Processed on open</h4><p>Messages are captured in the background but turned into entries when you open the app.</p></div>
+    <div class="card"><h4>Message formats change</h4><p>Parsers cover common HDFC, SBI, ICICI, Axis and Kotak layouts plus a generic one. A new layout may need a new pattern in <code>lib/sms/bank_parsers.dart</code>.</p></div>
+    <div class="card"><h4>Past notifications cannot be read</h4><p>Android gives notifications only as they arrive. History comes from the SMS inbox.</p></div>
+    <div class="card"><h4>No market prices</h4><p>With no internet access, fund and stock values are what you enter.</p></div>
+    <div class="card"><h4>One phone</h4><p>No sync. Move to a new phone with Export backup and Restore.</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Hisab · offline personal money tracker · <a href="privacy.html">Privacy policy</a></div>
+</footer>
+
+</body>
+</html>

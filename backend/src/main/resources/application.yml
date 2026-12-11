@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: hisab-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/hisab}
+    username: ${DB_USERNAME:hisab}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  threads:
+    virtual:
+      enabled: true
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+hisab:
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID}
+  dev-auth:
+    secret: ${HISAB_DEV_AUTH_SECRET:}
+  processing:
+    url: ${PROCESSING_URL:http://localhost:8090}
+    internal-token: ${PROCESSING_INTERNAL_TOKEN:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never

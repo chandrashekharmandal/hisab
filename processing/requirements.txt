@@ -9,5 +9,5 @@ pdfplumber==0.11.10
 pdfminer.six==20260107
 pypdfium2==5.15.1
 pillow==13.0.0
-cryptography==48.0.1
+cryptography==51.0.1
 openpyxl==3.1.5

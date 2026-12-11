@@ -61,11 +61,11 @@
   /* Phone mockup */
   .phone-col{display:flex;justify-content:center}
   .phone{width:300px;border-radius:40px 40px 0 0;background:#0b0c12;padding:12px 12px 0;box-shadow:0 40px 80px -30px rgba(0,0,0,.7),inset 0 0 0 2px #2a2c3a}
-  .screen{border-radius:30px 30px 0 0;background:var(--bg);color:var(--ink);height:520px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .screen{border-radius:30px 30px 0 0;background:var(--bg);color:var(--ink);height:560px;overflow:hidden;display:flex;flex-direction:column;position:relative}
   .notch{width:90px;height:22px;background:#0b0c12;border-radius:0 0 14px 14px;margin:0 auto}
   .sc{flex:1;padding:12px 14px;overflow:hidden;display:none;animation:fade .35s ease}
   .sc.on{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+  @keyframes fade{from{transform:translateY(8px)}}
   .sc h4{margin:4px 0 10px;font-size:1rem}
   .total{background:var(--grad);color:#fff;border-radius:18px;padding:14px}
   .total small{opacity:.8;font-size:.72rem}
@@ -278,7 +278,7 @@
       <div class="stat"><b>92</b><span>app tests</span></div>
       <div class="stat"><b>6</b><span>app sections</span></div>
     </div>
-    <div class="status"><span class="dot"></span><div><b>Status:</b> all build phases are done and the test suites above pass. On-device testing, Firebase setup and the AWS deployment are still to come. <a href="docs/phase-checklist.md">See the phase checklist</a>.</div></div>
+    <div class="status"><span class="dot"></span><div><b>Status:</b> all build phases are done and the test suites above pass. On-device testing, Firebase setup and the AWS deployment are still to come. <a href="https://github.com/chandrashekharmandal/hisab/blob/master/docs/phase-checklist.md">See the phase checklist</a>.</div></div>
   </div>
 </section>
 
@@ -288,9 +288,9 @@
     <h2>Dig deeper</h2>
     <div class="links">
       <a class="lk" href="docs/index.html"><span class="ic">🧭</span><b>System design & guide</b><span>Architecture, data model, flows, screens, setup and release.</span></a>
-      <a class="lk" href="docs/architecture.md"><span class="ic">🏗️</span><b>Architecture</b><span>Components, SMS pipeline, financial rules, dedupe, security.</span></a>
-      <a class="lk" href="docs/api-design.md"><span class="ic">🔌</span><b>API design</b><span><code>/api/v1</code> endpoints and conventions.</span></a>
-      <a class="lk" href="docs/database-design.md"><span class="ic">🗄️</span><b>Database design</b><span>Schema, constraints and migration plan.</span></a>
+      <a class="lk" href="https://github.com/chandrashekharmandal/hisab/blob/master/docs/architecture.md"><span class="ic">🏗️</span><b>Architecture</b><span>Components, SMS pipeline, financial rules, dedupe, security.</span></a>
+      <a class="lk" href="https://github.com/chandrashekharmandal/hisab/blob/master/docs/api-design.md"><span class="ic">🔌</span><b>API design</b><span><code>/api/v1</code> endpoints and conventions.</span></a>
+      <a class="lk" href="https://github.com/chandrashekharmandal/hisab/blob/master/docs/database-design.md"><span class="ic">🗄️</span><b>Database design</b><span>Schema, constraints and migration plan.</span></a>
       <a class="lk" href="https://github.com/chandrashekharmandal/hisab"><span class="ic">💻</span><b>Source code</b><span>The full repository on GitHub.</span></a>
     </div>
   </div>

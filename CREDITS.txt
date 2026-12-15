@@ -1,0 +1,9 @@
+CREDITS
+=======
+
+Hisab
+
+- Chandrashekhar Mandal (https://github.com/chandrashekharmandal): project owner; Spring Boot backend,
+  statement-parsing service, infrastructure and documentation
+- Shreyas Ketkale (https://github.com/shreyasketkale): Flutter mobile app (mobile/) and its REST API
+  integration with the backend
